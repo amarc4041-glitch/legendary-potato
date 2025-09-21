@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, maximum-scale=1.0, user-scalable=no">
+  <title>Rewards Zone - Earn & Redeem</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; background: linear-gradient(135deg,#f0f4ff,#e0e7ff); }
+    .card { background:white; border-radius:1rem; box-shadow:0 4px 20px rgba(0,0,0,0.1); padding:1.5rem; }
+    .btn { padding:0.75rem 1.5rem; border-radius:0.5rem; font-weight:600; transition:all 0.3s; }
+    .btn-primary { background:linear-gradient(90deg,#3b82f6,#60a5fa); color:white; }
+    .btn-primary:hover { background:linear-gradient(90deg,#2563eb,#3b82f6); }
+    .modal { background:rgba(0,0,0,0.7); position:fixed; top:0; left:0; right:0; bottom:0;
+             display:flex; align-items:center; justify-content:center; z-index:50; }
+    .modal-content { background:white; border-radius:1rem; padding:2rem; max-width:400px; text-align:center; }
+    .hidden { display:none; }
+  </style>
+</head>
+<body class="min-h-screen p-4">
+
+  <!-- Balance Card -->
+  <div class="card mb-6">
+    <h1 class="text-2xl font-bold text-gray-800">Rewards Zone</h1>
+    <p class="text-gray-600">Complete tasks, earn & redeem</p>
+    <div class="mt-4 text-xl font-semibold">Balance: ₹<span id="balance">0</span></div>
+    <button onclick="claimBonus()" class="btn btn-primary mt-4">Claim Daily Bonus</button>
+  </div>
+
+  <!-- Task List -->
+  <div class="card mb-6">
+    <h2 class="text-xl font-semibold text-gray-800 mb-3">Available Tasks</h2>
+    <div id="task-list" class="space-y-3"></div>
+  </div>
+
+  <!-- Withdraw -->
+  <div class="card">
+    <h2 class="text-xl font-semibold text-gray-800 mb-3">Withdraw</h2>
+    <input id="upi" type="text" placeholder="Enter UPI ID" class="w-full p-2 border rounded mb-2">
+    <input id="amount" type="number" placeholder="Enter Amount" class="w-full p-2 border rounded mb-2">
+    <button onclick="withdraw()" class="btn btn-primary w-full">Request Withdraw</button>
+  </div>
+
+  <!-- Success Modal -->
+  <div id="success-modal" class="modal hidden">
+    <div class="modal-content">
+      <h2 class="text-xl font-bold text-green-600">Success 🎉</h2>
+      <p id="success-msg" class="mt-2 text-gray-700"></p>
+      <button onclick="closeModal()" class="btn btn-primary mt-4">OK</button>
+    </div>
+  </div>
+
+<script>
+  // Initial Setup
+  let balance = parseInt(localStorage.getItem("balance") || "0");
+  let tasks = JSON.parse(localStorage.getItem("tasks") || "[]");
+  let withdrawals = JSON.parse(localStorage.getItem("withdrawals") || "[]");
+
+  document.getElementById("balance").textContent = balance;
+
+  // Render tasks
+  function renderTasks() {
+    const list = document.getElementById("task-list");
+    list.innerHTML = "";
+    if (tasks.length === 0) {
+      list.innerHTML = "<p class='text-gray-500'>No tasks available.</p>";
+    }
+    tasks.forEach((task, index) => {
+      const div = document.createElement("div");
+      div.className = "p-3 border rounded flex justify-between items-center";
+      div.innerHTML = `
+        <div>
+          <p class="font-semibold">${task.name}</p>
+          <a href="${task.link}" target="_blank" class="text-blue-500 text-sm">Open Link</a>
+        </div>
+        <button onclick="completeTask(${index})" class="btn btn-primary">Complete</button>
+      `;
+      list.appendChild(div);
+    });
+  }
+  renderTasks();
+
+  // Complete Task
+  function completeTask(index) {
+    balance += 10; // fixed reward
+    localStorage.setItem("balance", balance);
+    document.getElementById("balance").textContent = balance;
+    showSuccess("Task completed! ₹10 added.");
+  }
+
+  // Daily Bonus
+  function claimBonus() {
+    const last = localStorage.getItem("lastBonus");
+    const today = new Date().toDateString();
+    if (last === today) {
+      showSuccess("Bonus already claimed today!");
+      return;
+    }
+    balance += 20;
+    localStorage.setItem("balance", balance);
+    localStorage.setItem("lastBonus", today);
+    document.getElementById("balance").textContent = balance;
+    showSuccess("Daily Bonus Claimed! ₹20 added.");
+  }
+
+  // Withdraw
+  function withdraw() {
+    const upi = document.getElementById("upi").value.trim();
+    const amount = parseInt(document.getElementById("amount").value);
+    if (!upi || !amount) return alert("Please enter UPI and amount");
+    if (amount > balance) return alert("Insufficient balance");
+
+    const req = { upi, amount, status:"Pending", time:Date.now() };
+    withdrawals.push(req);
+    localStorage.setItem("withdrawals", JSON.stringify(withdrawals));
+
+    balance -= amount;
+    localStorage.setItem("balance", balance);
+    document.getElementById("balance").textContent = balance;
+
+    showSuccess("Withdraw request submitted!");
+  }
+
+  // Success Modal
+  function showSuccess(msg) {
+    document.getElementById("success-msg").textContent = msg;
+    document.getElementById("success-modal").classList.remove("hidden");
+  }
+  function closeModal() {
+    document.getElementById("success-modal").classList.add("hidden");
+  }
+</script>
+</body>
+  </html>
